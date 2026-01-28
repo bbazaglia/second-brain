@@ -1,0 +1,25 @@
+# 1. Security
+.env
+.DS_Store
+
+# 2. Virtual Environment 
+venv/
+.venv/
+env/
+
+# 3. Python Cache
+__pycache__/
+*.py[cod]
+*.so
+
+# 4. IDE Settings
+.vscode/
+.idea/
+
+# 5. AWS SAM / Lambda
+lambda_function/env.json
+lambda_function/.aws-sam/
+lambda_function/package/
+lambda_function/*.zip
+.aws-sam/
+samconfig.toml

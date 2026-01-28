@@ -1,0 +1,49 @@
+# ==========================================
+# Docker Compose - Second Brain
+# ==========================================
+# Run with: docker-compose up --build
+# Access at: http://localhost:8501
+
+version: '3.8'
+
+services:
+  # --- FASTAPI BACKEND ---
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/app
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - brain-network
+
+  # --- STREAMLIT FRONTEND ---
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - brain-network
+
+networks:
+  brain-network:
+    driver: bridge

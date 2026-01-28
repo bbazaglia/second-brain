@@ -1,0 +1,17 @@
+# Lambda dependencies - Minimal for PDF processing
+# Note: boto3 is provided by Lambda runtime, don't include it
+
+# Pin versions to avoid compilation issues in Lambda container
+numpy>=1.24.0,<2.0.0
+tiktoken>=0.5.0,<0.8.0  # Older versions have pre-built wheels
+
+# PDF parsing
+pypdf>=4.0.0
+
+# LlamaIndex
+llama-index-core>=0.10.0
+llama-index-vector-stores-supabase>=0.1.0
+llama-index-embeddings-openai>=0.1.0
+
+# Job status tracking
+supabase>=2.0.0

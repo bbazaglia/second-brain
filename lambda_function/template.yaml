@@ -1,0 +1,124 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Second Brain PDF Processor - Serverless PDF processing with Lambda
+
+# ==========================================
+# PARAMETERS
+# ==========================================
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    Description: Deployment environment
+
+  OpenAIApiKey:
+    Type: String
+    NoEcho: true
+    Description: OpenAI API Key for embeddings
+
+  DBConnectionString:
+    Type: String
+    NoEcho: true
+    Description: Supabase PostgreSQL connection string
+
+  SupabaseURL:
+    Type: String
+    Description: Supabase project URL (e.g., https://xxx.supabase.co)
+
+  SupabaseKey:
+    Type: String
+    NoEcho: true
+    Description: Supabase anon/service key for API access
+
+  S3BucketName:
+    Type: String
+    Default: second-brain-uploads
+    Description: S3 bucket for PDF uploads
+
+# ==========================================
+# GLOBALS
+# ==========================================
+Globals:
+  Function:
+    Timeout: 900  # 15 minutes (for large PDFs)
+    MemorySize: 1024  # 1GB (faster processing and more stable for large documents)
+    Runtime: python3.11
+    Architectures:
+      - arm64  # Matches M1/M2 Mac for faster builds, also 20% cheaper on Lambda
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        OPENAI_API_KEY: !Ref OpenAIApiKey
+        DB_CONNECTION_STRING: !Ref DBConnectionString
+        SUPABASE_URL: !Ref SupabaseURL
+        SUPABASE_KEY: !Ref SupabaseKey
+
+# ==========================================
+# RESOURCES
+# ==========================================
+Resources:
+  # --- LAMBDA FUNCTION ---
+  PDFProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub second-brain-pdf-processor-${Environment}
+      CodeUri: .
+      Handler: handler.lambda_handler
+      Description: Processes PDFs uploaded to S3 and stores in vector database
+      
+      # IAM Permissions
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref S3BucketName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      
+      # Optional: Trigger from S3 directly (uncomment if you want auto-trigger)
+      # Events:
+      #   S3Event:
+      #     Type: S3
+      #     Properties:
+      #       Bucket: !Ref PDFBucket
+      #       Events: s3:ObjectCreated:*
+      #       Filter:
+      #         S3Key:
+      #           Rules:
+      #             - Name: prefix
+      #               Value: pdfs/
+      #             - Name: suffix
+      #               Value: .pdf
+
+      Tags:
+        Project: SecondBrain
+        Environment: !Ref Environment
+
+  # --- CLOUDWATCH LOG GROUP ---
+  PDFProcessorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/second-brain-pdf-processor-${Environment}
+      RetentionInDays: 14
+
+# ==========================================
+# OUTPUTS
+# ==========================================
+Outputs:
+  PDFProcessorFunctionArn:
+    Description: ARN of the PDF Processor Lambda function
+    Value: !GetAtt PDFProcessorFunction.Arn
+    Export:
+      Name: !Sub ${AWS::StackName}-PDFProcessorArn
+
+  PDFProcessorFunctionName:
+    Description: Name of the PDF Processor Lambda function
+    Value: !Ref PDFProcessorFunction
+    Export:
+      Name: !Sub ${AWS::StackName}-PDFProcessorName
